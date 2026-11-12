@@ -1783,6 +1783,29 @@ def test_merge_job_on_conflict_aborts_and_lands_nothing(isolated):
     assert wt.exists() and state.read_job(isolated, out["id"])["stage"] == "build"
 
 
+def test_adhoc_job_joins_the_runs_integration_branch(isolated):
+    first = state.open_job(isolated, PLAN_FILE, 1, "demo", "isolated")
+    wt, iwt = Path(first["worktree"]), Path(first["integration_worktree"])
+    (wt / "app/util.py").write_text("x = 2\n")
+    git(wt, "commit", "-qam", "work")
+    assert state.merge_job(isolated, first["id"])["ok"]
+    plan = state.adhoc_plan(isolated, "tier=light Fix the findings")
+    out = state.open_job(isolated, plan["plan_file"], 1, "demo", "isolated", into=Path(PLAN_FILE).stem)
+    assert out["ok"] and Path(out["integration_worktree"]) == iwt
+    assert out["branch"].startswith(f"factory/{Path(PLAN_FILE).stem}--")
+    assert (Path(out["worktree"]) / "app/util.py").read_text() == "x = 2\n"  # cut from the integration branch, not from main
+    git(Path(out["worktree"]), "commit", "-q", "--allow-empty", "-m", "fix")
+    assert state.merge_job(isolated, out["id"])["ok"]
+    assert "Merge " + out["id"] in subprocess.run(["git", "-C", str(iwt), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
+    assert not (factory_dir(isolated) / f"_integration-{plan['plan_stem']}").exists()
+
+
+def test_adhoc_job_without_a_run_integration_is_refused(isolated):
+    plan = state.adhoc_plan(isolated, "tier=light Fix the findings")
+    out = state.open_job(isolated, plan["plan_file"], 1, "demo", "isolated", into=Path(PLAN_FILE).stem)
+    assert out["ok"] is False and "integration worktree" in out["reason"]
+
+
 def test_merge_job_of_an_adhoc_plan_ticks_nothing(isolated):
     plan = state.adhoc_plan(isolated, "tier=light Change x")
     state.write_run(isolated, plan["plan_file"], "isolated")
