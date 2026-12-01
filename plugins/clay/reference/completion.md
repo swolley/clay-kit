@@ -44,7 +44,7 @@ When every task is landed, each one is already ticked (Landing, `orchestrator.md
 
 **Ad hoc tasks inside Completion.** The documentation pass and the final review's fix run inside this run, not as runs of their
 own: the run's mode, branch and lock stay as they are, and the ad hoc plan gets no `run`, `lock` or Completion of its own. In isolated
-mode the job's branch and worktree are cut from the plan's integration branch and land on it, as the plan's tasks do; in current-branch
+mode the job's branch and worktree are cut from the plan's integration branch and land on it, as the plan's tasks do: open it with `open-job ... --into <plan-stem>` (the run's plan, not the ad hoc one); in current-branch
 mode the job is committed on the current branch. Once it has landed, `state.py clean --root <repo> --plan <its plan_stem>` removes its job folder and working plan.
 
 The plan is never deleted. It stays as the dated record of what was decided and of what was deliberately not built, and it keeps the

@@ -229,11 +229,13 @@ def _git_run(cwd, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
 
 
-def open_job(root, plan_file: str, task_number: int, repo_name: str, mode: str, lean: bool = False) -> dict:
+def open_job(root, plan_file: str, task_number: int, repo_name: str, mode: str, lean: bool = False, into: str | None = None) -> dict:
     """Claim a job and begin it. Isolated: the plan's integration branch `factory/<plan>` and its worktree
     `<repo-parent>/<repo-name>-factory/_integration-<plan>` are created the first time, from the repo's main branch; the job gets
     `factory/<plan>--<job-id>` (a branch cannot nest under another one) in `.../<job-id>`, cut from the integration branch, and only
-    then its job.json, so a failure leaves at most an abandoned claim. Current branch: the job runs in the repo on its branch."""
+    then its job.json, so a failure leaves at most an abandoned claim. Current branch: the job runs in the repo on its branch.
+    `into` is the plan stem of the run an ad hoc task belongs to (the documentation pass, the final review's fix): its job is cut
+    from that run's integration branch and lands there, instead of starting an integration branch of its own from main."""
     root = Path(root)
     if mode != "isolated":
         branch = git(root, "branch", "--show-current").strip()
@@ -242,8 +244,13 @@ def open_job(root, plan_file: str, task_number: int, repo_name: str, mode: str, 
         return {"ok": True, **begin_job(root, plan_file, task_number, repo_name, mode, branch, str(root), lean=lean)}
     path = _plan_path(root, plan_file)
     task = next(t for t in parse_plan(path.read_text(), default_repo=repo_name).tasks if t.number == task_number)
-    integration, base_dir = f"factory/{path.stem}", factory_dir(root)
-    iwt = base_dir / f"_integration-{path.stem}"
+    stem = into or path.stem
+    base_dir = factory_dir(root)
+    host = read_run(root, stem) if into else {}
+    integration = host.get("integration") or f"factory/{stem}"
+    iwt = Path(host.get("integration_worktree") or base_dir / f"_integration-{stem}")
+    if into and not iwt.exists():
+        return {"ok": False, "reason": f"no integration worktree for the run of {into}: run its first job before an ad hoc task joins it"}
     if not iwt.exists():
         if _commit(root, integration):
             done = _git_run(root, "worktree", "add", str(iwt), integration)
@@ -259,8 +266,12 @@ def open_job(root, plan_file: str, task_number: int, repo_name: str, mode: str, 
     if done.returncode:
         return {"ok": False, "reason": done.stderr.strip(), "id": job_id}
     out = begin_job(root, plan_file, task_number, repo_name, mode, branch, str(wt), lean=lean, job_id=job_id)
+    if into:
+        job = read_job(root, job_id)
+        job["integration_worktree"] = str(iwt)
+        write_job(root, job)
     rp = run_path(root, path.stem)
-    if rp.exists():
+    if rp.exists() and not into:
         run = json.loads(rp.read_text())
         run.update(integration=integration, integration_worktree=str(iwt))
         write_json(rp, run)
@@ -394,7 +405,7 @@ def merge_job(root, job_id: str) -> dict:
     if reason := _landing_concern_problem(root, job):
         return {"ok": False, "reason": reason}
     run = read_run(root, job["plan"])
-    iwt = Path(run.get("integration_worktree") or factory_dir(root) / f"_integration-{job['plan']}")
+    iwt = Path(job.get("integration_worktree") or run.get("integration_worktree") or factory_dir(root) / f"_integration-{job['plan']}")
     merge = _git_run(iwt, "merge", "--no-ff", "--no-commit", job["branch"])
     if merge.returncode:
         _git_run(iwt, "merge", "--abort")
@@ -1444,6 +1455,7 @@ def main(argv: list[str]) -> int:
         oj.add_argument(opt, required=True)
     oj.add_argument("--task", type=int, required=True)
     oj.add_argument("--lean", action="store_true")
+    oj.add_argument("--into", help="plan stem of the run this ad hoc task joins: cut from and landed on its integration branch")
     mj = sub.add_parser("merge-job")
     mj.add_argument("--root", default=".")
     mj.add_argument("job")
@@ -1507,7 +1519,7 @@ def main(argv: list[str]) -> int:
         return 0
     if a.cmd in ("open-job", "merge-job", "concern", "resolve-concern"):
         if a.cmd == "open-job":
-            out = open_job(a.root, a.plan_file, a.task, a.repo_name, a.mode, a.lean)
+            out = open_job(a.root, a.plan_file, a.task, a.repo_name, a.mode, a.lean, a.into)
         elif a.cmd == "merge-job":
             out = merge_job(a.root, a.job)
         elif a.cmd == "concern":
