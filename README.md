@@ -58,6 +58,8 @@ In Claude Code:
 
 Restart the session afterwards. Commands are named `factory-<verb>`, for example `/factory-run`; the namespaced form `/clay:factory-run` also works.
 
+**Run the session on Sonnet** (`/model sonnet`). The session only orchestrates, and it is the largest share of a run's cost; the agents still take their model from the task's tier, so `careful` tasks keep the stronger one. In our first comparisons (one run per scenario, small Python plans) a Sonnet orchestrator passed every acceptance test at a clearly lower cost than an Opus one. Switch to Opus when a run gets stuck or the plan is delicate.
+
 ### Codex
 
 In a terminal:
