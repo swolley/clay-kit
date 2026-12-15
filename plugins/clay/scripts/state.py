@@ -153,8 +153,17 @@ def claim_id(root, slug: str) -> str:
             n += 1
 
 
-def render_brief(plan_file: str, task, default_repo: str) -> str:
+def render_brief(plan_file: str, task, default_repo: str, plan=None) -> str:
     lines = [f"# Task {task.number}: {task.title}", "", f"Plan: {plan_file}", ""]
+    # The plan's header rules bind every task, but only a builder that opens the plan sees them: put them in the brief.
+    if plan is not None and (plan.goal or plan.constraints):
+        lines.append("## Plan context")
+        lines.append("")
+        if plan.goal:
+            lines += [f"**Goal:** {plan.goal}", ""]
+        if plan.constraints:
+            lines += ["**Global constraints** (they bind this task):", "", plan.constraints, ""]
+        lines += ["## Task", ""]
     lines.append(f"**Repo:** {task.repo or default_repo}")
     lines.append(f"**Tier:** {task.tier}")
     if task.depends:
@@ -191,7 +200,7 @@ def new_job(root, plan_file: str, task_number: int, repo_name: str, mode: str, b
     task = next(t for t in plan.tasks if t.number == task_number)
     job_id = job_id or claim_id(root, slugify(task.title))
     folder = jobs_dir(root) / job_id
-    (folder / "task.md").write_text(render_brief(plan_file, task, repo_name))
+    (folder / "task.md").write_text(render_brief(plan_file, task, repo_name, plan))
     head = base or git(worktree, "rev-parse", "HEAD").strip()
     t = now()
     job = {

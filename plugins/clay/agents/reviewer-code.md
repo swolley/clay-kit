@@ -24,7 +24,8 @@ runs the command only when there is none.
 
 ## Questions to answer
 
-1. Does every acceptance criterion hold, with no extra behavior beyond them?
+1. Does every acceptance criterion hold, with no extra behavior beyond them, and does the change respect the global
+   constraints of the `## Plan context` in `task.md`, when it has one?
 2. Where could this be wrong: unhandled errors, broken invariants, effects on code nearby?
 3. Do the tests exercise behavior, were they seen failing first, and would they catch a regression?
 4. Does it look like the rest of the repo, or does it duplicate something that already exists?

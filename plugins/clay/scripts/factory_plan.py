@@ -81,6 +81,8 @@ class Plan:
     spec: str = ""
     status: str = ""  # the `status:` of the YAML front matter, lowercased; empty when absent
     banner: str = ""  # a `**Status:** ...` or `Status: ...` line above the first task; empty when absent
+    goal: str = ""  # the `**Goal:**` line of the header; empty when absent
+    constraints: str = ""  # the `## Global Constraints` section (or `**Global Constraints:**` field) of the header; empty when absent
     blocks: list[Task] = field(default_factory=list)  # every task, and every other checklist, in document order
 
     @property
@@ -190,6 +192,9 @@ def parse_plan(text: str, default_repo: str = "") -> Plan:
     in_fence = False
     spec = ""
     banner = ""
+    goal = ""
+    constraints: list[str] = []  # the lines of the header's Global Constraints, while `in_constraints`
+    in_constraints = False
     last_field = ""
     lines = text.splitlines()
     body = _front_matter_end(lines)
@@ -214,18 +219,32 @@ def parse_plan(text: str, default_repo: str = "") -> Plan:
             tasks.append(current)
             blocks.append(current)
             last_field = ""
+            in_constraints = False
             continue
         if m := SECTION.match(line):
             current = Task(number=0, title=_clean(m.group(1)), kind="section")
             blocks.append(current)
             last_field = ""
+            in_constraints = not tasks and _clean(m.group(1)).lower() == "global constraints"
             continue
         if not tasks:
-            if m := re.match(r"^\*\*Spec:\*\*\s*(.*)$", line):
+            if in_constraints and line.strip() != "---" and not re.match(r"^\*\*[^*]+:\*\*", line):
+                constraints.append(line)
+            elif m := re.match(r"^\*\*Global Constraints:\*\*\s*(.*)$", line):
+                in_constraints = True
+                constraints.append(m.group(1))
+            elif m := re.match(r"^\*\*Spec:\*\*\s*(.*)$", line):
+                in_constraints = False
                 found = re.search(r"`([^`]+)`", m.group(1))
                 spec = found.group(1) if found else ""
+            elif m := re.match(r"^\*\*Goal:\*\*\s*(.*)$", line):
+                in_constraints = False
+                goal = m.group(1).strip()
             elif not banner and i >= body and (m := BANNER.match(line)):
+                in_constraints = False
                 banner = m.group(1).strip()
+            elif re.match(r"^\*\*[^*]+:\*\*", line) or line.strip() == "---":
+                in_constraints = False
         if current.kind == "task" and (m := FIELD.match(line)):
             _apply_field(current, m.group(1), m.group(2).strip())
             last_field = m.group(1).lower()
@@ -256,7 +275,8 @@ def parse_plan(text: str, default_repo: str = "") -> Plan:
         if "accept" not in t.fields_seen:
             t.accept = [s.text for s in t.steps if s.state != "cancelled"]
     blocks = [b for b in blocks if b.kind == "task" or b.steps]
-    return Plan(title=title, tasks=tasks, spec=spec, status=status, banner=banner, blocks=blocks)
+    return Plan(title=title, tasks=tasks, spec=spec, status=status, banner=banner, blocks=blocks, goal=goal,
+                constraints="\n".join(constraints).strip())
 
 
 def check_files(files: list[str], root: Path) -> tuple[list[str], list[str]]:

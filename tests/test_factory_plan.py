@@ -319,3 +319,51 @@ def test_deleted_files_are_told_apart_from_the_files_a_task_keeps():
     text = "# P\n\n### Task 1: A\n\n**Files:**\n- Modify: `src/lamp.py`\n- Delete: `src/candle.py`\n\n- [ ] do\n"
     t = parse_plan(text).tasks[0]
     assert t.files == ["src/lamp.py", "src/candle.py"] and t.files_delete == ["src/candle.py"]
+
+
+HEADER = """# P
+
+**Goal:** sell things in cents.
+
+**Spec:** none
+
+## Global Constraints
+
+- Amounts are integer cents, never Decimal or float.
+- No new dependencies.
+
+## Review Focus
+
+- rounding
+
+---
+
+### Task 1: A
+
+**Tier:** light
+
+- [ ] do
+"""
+
+
+def test_header_goal_and_global_constraints_are_parsed():
+    plan = parse_plan(HEADER)
+    assert plan.goal == "sell things in cents."
+    assert plan.constraints == "- Amounts are integer cents, never Decimal or float.\n- No new dependencies."
+    assert "rounding" not in plan.constraints and plan.spec == ""
+
+
+def test_global_constraints_as_a_bold_field_stop_at_the_next_field():
+    text = "# P\n\n**Global Constraints:** keep the API\n- no emojis\n\n**Spec:** none\n\n### Task 1: A\n\n- [ ] do\n"
+    plan = parse_plan(text)
+    assert plan.constraints == "keep the API\n- no emojis"
+
+
+def test_a_plan_without_a_header_has_no_goal_or_constraints():
+    plan = parse_plan("# P\n\n### Task 1: A\n\n**Constraints:** per task\n\n- [ ] do\n")
+    assert plan.goal == "" and plan.constraints == "" and plan.tasks[0].constraints == "per task"
+
+
+def test_a_global_constraints_heading_after_the_first_task_is_not_header():
+    plan = parse_plan("# P\n\n### Task 1: A\n\n- [ ] do\n\n## Global Constraints\n\n- late\n")
+    assert plan.constraints == ""

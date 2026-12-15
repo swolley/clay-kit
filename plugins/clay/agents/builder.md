@@ -54,6 +54,11 @@ points, limits, configuration options and environment variables added, removed o
 the code. Where the repo keeps its documentation is in its instructions. A task with `Docs: none` changes
 none; if your change turns out to need it after all, write it and record that under Deviations.
 
+## Plan context
+
+When `task.md` opens with a `## Plan context`, its global constraints bind this task as much as the task's own
+`Constraints`. A task that cannot meet one goes under Deviations with the reason; never drop a constraint silently.
+
 ## Deviations
 
 Whatever you did differently from the task as written goes under `## Deviations` in build.md, one line per

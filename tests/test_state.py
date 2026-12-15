@@ -649,6 +649,22 @@ def test_isolated_job_diff_lists_the_commits_and_follows_the_branch(repo):
     assert out["rerun"] == ["code"] and out["carried"] == {"security": 1}
 
 
+def test_the_brief_opens_with_the_plans_goal_and_global_constraints(repo):
+    state.setup(repo, repo)
+    plan = repo / "docs/superpowers/plans/2026-01-01-demo.md"
+    plan.write_text(plan.read_text().replace("### Task 1", "**Goal:** demo goal\n\n## Global Constraints\n\n- integer cents only\n\n---\n\n### Task 1", 1))
+    brief = (repo / "factory/jobs" / new(repo, 2)["id"] / "task.md").read_text()
+    assert brief.index("## Plan context") < brief.index("**Goal:** demo goal") < brief.index("- integer cents only") < brief.index("## Task") < brief.index("**Repo:**")
+
+
+def test_the_brief_is_unchanged_when_the_plan_has_no_goal_or_constraints(repo):
+    state.setup(repo, repo)
+    plan = repo / "docs/superpowers/plans/2026-01-01-demo.md"
+    plan.write_text(re.sub(r"\*\*Goal:\*\*[^\n]*\n", "", plan.read_text()))
+    brief = (repo / "factory/jobs" / new(repo, 2)["id"] / "task.md").read_text()
+    assert "## Plan context" not in brief and "## Task" not in brief
+
+
 def test_verify_records_the_run_and_a_reuse_does_not_run_it_again(repo):
     state.setup(repo, repo)
     j = new(repo, 1)
