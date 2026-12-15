@@ -607,6 +607,17 @@ def tree_state(job: dict, root) -> str:
     return hashlib.sha1(_content_tree(job.get("worktree") or str(root)).encode()).hexdigest()[:16]
 
 
+def _commit_lines(log: str) -> list[str]:
+    """The commits of a `git log --format=%x01%h %B` as comment lines: hash and subject, then the message body indented under it,
+    so a reviewer reads why a change was made and not only its title."""
+    lines = []
+    for entry in log.split("\x01")[1:]:
+        subject, _, body = entry.strip().partition("\n")
+        lines.append(f"#   {subject}")
+        lines += [f"#       {ln}" for ln in body.splitlines() if ln.strip()]
+    return lines
+
+
 def build_patch(job: dict, root, paths: list[str], round_no: int, delta: set[str] | None) -> str:
     """The change as a reviewer reads it: commits, file list and diff in one file, so no agent runs the same git commands again."""
     cwd = job.get("worktree") or str(root)
@@ -620,7 +631,7 @@ def build_patch(job: dict, root, paths: list[str], round_no: int, delta: set[str
     else:
         span = f"{job['base']}...{job['branch']}"
         head.append("# Commits:")
-        head += [f"#   {ln}" for ln in git(cwd, "log", "--oneline", f"{job['base']}..{job['branch']}").splitlines()]
+        head += _commit_lines(git(cwd, "log", "--format=%x01%h %B", f"{job['base']}..{job['branch']}"))
         diff = git(cwd, "diff", span)
         numstat = git(cwd, "diff", "--numstat", span)
     head.append("# Files (added, removed, path):")
