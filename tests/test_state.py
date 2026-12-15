@@ -649,6 +649,21 @@ def test_isolated_job_diff_lists_the_commits_and_follows_the_branch(repo):
     assert out["rerun"] == ["code"] and out["carried"] == {"security": 1}
 
 
+def test_isolated_job_diff_carries_the_commit_message_bodies(repo):
+    state.setup(repo, repo)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    git(repo, "checkout", "-q", "-b", "factory/demo/001")
+    j = state.new_job(repo, "docs/superpowers/plans/2026-01-01-demo.md", 2, repo_name="demo", mode="isolated", branch="factory/demo/001", worktree=str(repo), base=base)
+    (repo / "app/auth/session.py").write_text("N = 60\n")
+    git(repo, "commit", "-q", "-am", "raise the lifetime", "-m", "Sessions expired mid-checkout.\n\nSixty keeps them alive through one.")
+    (repo / "app/util.py").write_text("x = 2\n")
+    git(repo, "commit", "-q", "-am", "touch util")
+    head = Path(state.route_job(repo, j["id"])["diff"]).read_text().split("# Files")[0]
+    assert " raise the lifetime" in head and " touch util" in head
+    assert "#       Sessions expired mid-checkout." in head and "#       Sixty keeps them alive through one." in head
+    assert head.count("#   ") == 2 + 2
+
+
 def test_verify_records_the_run_and_a_reuse_does_not_run_it_again(repo):
     state.setup(repo, repo)
     j = new(repo, 1)
