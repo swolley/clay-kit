@@ -105,7 +105,7 @@ Use a task whose brief leaves a real choice open (for example "add a cache" with
 
 Fresh fixture, opened in Codex. The commands are `$factory-<verb>` or the `/skills` picker.
 
-- [ ] `codex plugin marketplace add swolley/clay-kit`, then `codex plugin add clay@clay-kit`, both succeed.
+- [ ] `codex plugin marketplace add justutils/clay-kit`, then `codex plugin add clay@clay-kit`, both succeed.
 - [ ] The `/skills` picker lists the ten factory skills (namespaced `clay:factory-*`).
 - [ ] `$factory-status` runs and reports no jobs.
 - [ ] A one-task run: `$factory-task "<a trivial change in the fixture>"` builds, reviews and lands the change; the job folder has `build.md` and `decision.md` starting `APPROVE`, and the review files unless the task took the short path.

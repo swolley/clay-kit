@@ -7,7 +7,7 @@ run the plan: each task is built, reviewed by the lenses its change needs, and a
 
 ## Commands
 
-Every command is a skill named `factory-<verb>`, so on Claude Code it is typed `/factory-run` and listed together in the autocomplete under `/factory-`. The namespaced form `/clay:factory-run` also works. On Codex the same skill is `$factory-run`; see [Hosts](#hosts). The tables below write the Claude Code form. The exact spelling per host is in [docs/hosts.md](https://github.com/swolley/clay-kit/blob/master/docs/hosts.md).
+Every command is a skill named `factory-<verb>`, so on Claude Code it is typed `/factory-run` and listed together in the autocomplete under `/factory-`. The namespaced form `/clay:factory-run` also works. On Codex the same skill is `$factory-run`; see [Hosts](#hosts). The tables below write the Claude Code form. The exact spelling per host is in [docs/hosts.md](https://github.com/justutils/clay-kit/blob/master/docs/hosts.md).
 
 | Command | Started by | What it does |
 |---------|-----------|--------------|
@@ -116,11 +116,11 @@ The target repo's own `AGENTS.md` or `CLAUDE.md` must say how to set up a checko
 The marketplace is `clay-kit` and the plugin `clay`. The same files serve both supported hosts, with one manifest each; the host
 differences the run has to handle are written in [reference/hosts.md](reference/hosts.md) and one part per host
 (`reference/hosts-<host>.md`), and the facts behind them, with
-their sources, in [docs/hosts.md](https://github.com/swolley/clay-kit/blob/master/docs/hosts.md).
+their sources, in [docs/hosts.md](https://github.com/justutils/clay-kit/blob/master/docs/hosts.md).
 
 | | Claude Code | Codex |
 |---|---|---|
-| Install | `/plugin marketplace add swolley/clay-kit`, then `/plugin install clay@clay-kit` | `codex plugin marketplace add swolley/clay-kit`, then `codex plugin add clay@clay-kit` |
+| Install | `/plugin marketplace add justutils/clay-kit`, then `/plugin install clay@clay-kit` | `codex plugin marketplace add justutils/clay-kit`, then `codex plugin add clay@clay-kit` |
 | Manifest read | `.claude-plugin/` | `.codex-plugin/`, and `.claude-plugin/` for the marketplace |
 | Invoke | `/factory-run` (or `/clay:factory-run`) | `$factory-run`, or the `/skills` picker (`clay:factory-run`) |
 | Agents | the plugin's `clay:<role>` agents | generic subagents told to read the agent file |
@@ -231,7 +231,7 @@ agents run on the session's host.
 
 ### Manual checks on Codex
 
-The Codex section of [tests/e2e/CHECKLIST.md](https://github.com/swolley/clay-kit/blob/master/tests/e2e/CHECKLIST.md)
+The Codex section of [tests/e2e/CHECKLIST.md](https://github.com/justutils/clay-kit/blob/master/tests/e2e/CHECKLIST.md)
 need the real host and cannot run in CI. Record here which were run and when.
 
 | Host | Host version | Date | Sections run | Result |

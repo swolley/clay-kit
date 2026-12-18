@@ -52,7 +52,7 @@ The marketplace is called `clay-kit` and the plugin `clay`.
 In Claude Code:
 
 ```
-/plugin marketplace add swolley/clay-kit
+/plugin marketplace add justutils/clay-kit
 /plugin install clay@clay-kit
 ```
 
@@ -65,7 +65,7 @@ Restart the session afterwards. Commands are named `factory-<verb>`, for example
 In a terminal:
 
 ```
-codex plugin marketplace add swolley/clay-kit
+codex plugin marketplace add justutils/clay-kit
 codex plugin add clay@clay-kit
 ```
 
